@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#007782">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vinted AI">
+<title>Vinted AI Listing Generator</title>
+<script>try{var t=localStorage.getItem("vinted_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
+<script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--soft:#fafafa;--thumbbg:#eee;--line:#eee;--primary:#007782;--primary-dark:#005f68;--accent:#007782;--text:#1f2937;--muted:#6b7280;--border:#d1d5db;--danger:#b42318;--danger-solid:#b42318;--danger-border:#e7b5b1;--danger-bg:#fff2f1;--danger-line:#f3c7c3;--success:#067647;--success-bg:#ecfdf3;--info:#175cd3;--info-bg:#eff8ff;--info-line:#b2ddff;--drop-hover:#e6f4f5;--ad-border:#d5e9ea;--radius:12px;color-scheme:light}
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+html{-webkit-text-size-adjust:100%}body{background:var(--bg);color:var(--text);line-height:1.5;padding:max(16px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) calc(90px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+.container{max-width:1160px;margin:auto}header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid var(--border)}
+h1{font-size:1.3rem;color:var(--accent)}h2{font-size:1.05rem;margin-bottom:12px}.header-actions{display:flex;gap:8px;flex-wrap:wrap}
+button{cursor:pointer;touch-action:manipulation}.btn{border:1px solid var(--border);background:var(--card);color:var(--text);padding:9px 12px;border-radius:8px;min-height:42px;font-size:.9rem}.btn.primary,.generate{background:var(--primary);border-color:var(--primary);color:white}.btn.primary:hover,.generate:hover{background:var(--primary-dark)}.btn.danger{color:var(--danger);border-color:var(--danger-border)}.btn:disabled{opacity:.55;cursor:not-allowed}
+.grid{display:grid;grid-template-columns:1.05fr .95fr;gap:18px;align-items:start}.stack{display:flex;flex-direction:column;gap:16px;min-width:0}.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:18px;box-shadow:0 1px 3px #00000008}
+.drop{border:2px dashed var(--border);border-radius:10px;padding:24px 14px;text-align:center;background:var(--soft);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}.drop strong{display:block;color:var(--accent);font-size:1rem}.drop small,.hint{color:var(--muted);font-size:.82rem}.upload-icon{width:34px;height:34px;color:var(--accent);display:block}.file-input-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.mobile-upload{display:none;gap:10px}.mobile-upload button{flex:1;min-height:48px}
+.thumbs{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}.thumb{width:92px;height:92px;position:relative;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--thumbbg)}.thumb img{width:100%;height:100%;object-fit:cover}.remove{position:absolute;right:3px;top:3px;border:0;border-radius:50%;background:#000b;color:#fff;width:25px;height:25px;font-size:17px}
+.status{font-size:.85rem;color:var(--muted);margin-top:9px}.error{display:none;color:var(--danger);background:var(--danger-bg);border:1px solid var(--danger-line);padding:10px;border-radius:8px;font-size:.9rem;margin-top:10px}.notice{display:none;color:var(--info);background:var(--info-bg);border:1px solid var(--info-line);padding:9px;border-radius:8px;font-size:.85rem;margin-top:10px}.success{color:var(--success)}
+.generate-row{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:10px;align-items:stretch}.generate{width:100%;padding:12px;border:0;border-radius:9px;font-size:1rem;font-weight:650;min-height:54px}.generate:disabled{opacity:.5;cursor:not-allowed}.usage-panel{background:var(--card);border:1px solid var(--border);border-radius:9px;padding:9px 11px;font-size:.82rem;min-width:0}.usage-panel summary{cursor:pointer;list-style:none;font-weight:700;display:flex;justify-content:space-between;gap:8px;align-items:center}.usage-panel summary::-webkit-details-marker{display:none}.usage-panel summary:after{content:"▾";color:var(--muted);font-size:1rem}.usage-panel[open] summary{margin-bottom:8px}.usage-grid{display:grid;grid-template-columns:1fr 1fr;gap:3px 8px}.usage-grid span:nth-child(odd){color:var(--muted)}.usage-grid span:nth-child(even){text-align:right;font-variant-numeric:tabular-nums;font-weight:600}.usage-foot{margin-top:5px;color:var(--muted);font-size:.72rem}
+.model-row{display:flex;align-items:center;gap:8px;justify-content:flex-end;margin-bottom:8px}.model-row label{font-size:.8rem;color:var(--muted)}select{border:1px solid var(--border);border-radius:7px;background:var(--card);padding:7px;font-size:.88rem;color:var(--text)}
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:13px}.field label{font-size:.78rem;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.03em}.inputcopy{display:flex;gap:7px;align-items:stretch}.field input,.field textarea,.modal input,.modal textarea{width:100%;min-width:0;border:1px solid var(--border);border-radius:8px;padding:11px;font-size:16px;background:var(--card);color:var(--text)}.field textarea{min-height:220px;resize:vertical;line-height:1.55}.ad-card h2{font-size:1.2rem}.ad-card{border:2px solid var(--ad-border)}.copy{min-width:44px;border:1px solid var(--border);border-radius:13px;background:var(--soft)}.description-tools{display:flex;gap:7px;align-items:stretch}.description-tools textarea{flex:1;min-width:0}.description-tools button{align-self:flex-start;white-space:nowrap}
+.var{padding:9px 0;border-bottom:1px solid var(--line)}.var:last-of-type{border:0}.var b{display:block;color:var(--muted);font-size:.8rem}.var span{font-size:.95rem;overflow-wrap:anywhere}.swatch{display:inline-block;width:19px;height:19px;border-radius:50%;border:1px solid #bbb;vertical-align:middle;margin-right:5px}.source-list{margin-top:8px;font-size:.82rem}.source-list a{display:block;color:var(--accent);overflow-wrap:anywhere;margin-top:4px}.muted{color:var(--muted);font-size:.82rem}
+.feedback-list{display:flex;flex-direction:column;gap:8px;margin-top:12px}.feedback-item{border:1px solid var(--line);border-radius:8px;padding:10px}.feedback-item-head{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.feedback-item small{color:var(--muted);font-size:.75rem}.feedback-item p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.88rem;margin:6px 0}.feedback-item-actions{display:flex;gap:6px;flex-wrap:wrap}.feedback-item-actions .btn{min-height:34px;padding:5px 8px;font-size:.78rem}.empty{color:var(--muted);font-size:.85rem;padding:10px 0}
+.modal-bg{display:none;position:fixed;inset:0;background:#0007;z-index:10;align-items:center;justify-content:center;padding:16px}.modal-bg.open{display:flex}.modal{background:var(--card);border-radius:12px;padding:20px;width:min(620px,100%);max-height:92vh;overflow:auto}.modal h2{margin-bottom:5px}.modal p{color:var(--muted);font-size:.88rem;margin-bottom:12px}.modal .field{margin-top:12px}.actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:12px}.modal textarea{min-height:125px;resize:vertical;line-height:1.45}.prompt-diff{font-size:.8rem;color:var(--muted);margin-top:7px}
+@media(max-width:850px){.grid{grid-template-columns:1fr}}@media(max-width:650px){header{align-items:flex-start}h1{width:100%;font-size:1.18rem}.header-actions{width:100%}.header-actions .btn{flex:1;padding:8px}.card{padding:14px}.drop{display:flex}.mobile-upload{display:none}.generate-row{grid-template-columns:1fr}.usage-panel{order:2}.generate{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));width:auto;z-index:5;box-shadow:0 4px 14px #0003}.modal-bg{align-items:flex-end;padding:0}.modal{border-radius:16px 16px 0 0;max-height:94vh;padding:20px 16px calc(20px + env(safe-area-inset-bottom))}.description-tools{flex-direction:column}.description-tools button{align-self:stretch}}
+.thumb img{cursor:zoom-in}.lightbox{display:none;position:fixed;inset:0;z-index:50;background:#000d;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));cursor:zoom-out}.lightbox.open{display:flex}.lightbox img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}.lightbox-close{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));width:42px;height:42px;border:0;border-radius:50%;background:#fff3;color:#fff;font-size:26px;line-height:1}
+
+:root[data-theme="dark"]{--bg:#0f1517;--card:#182124;--soft:#1d282b;--thumbbg:#243034;--line:#2a373b;--primary:#0e7f8a;--primary-dark:#0b6770;--accent:#4fd1dc;--text:#e6eaec;--muted:#9aa7ab;--border:#33444a;--danger:#ff9b92;--danger-solid:#b42318;--danger-border:#6b2f2b;--danger-bg:#3a1d1b;--danger-line:#6b2f2b;--success:#4ade80;--success-bg:#12301f;--info:#7cc0ff;--info-bg:#14283d;--info-line:#24476b;--drop-hover:#1a3a3e;--ad-border:#2c5256;color-scheme:dark}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1517;--card:#182124;--soft:#1d282b;--thumbbg:#243034;--line:#2a373b;--primary:#0e7f8a;--primary-dark:#0b6770;--accent:#4fd1dc;--text:#e6eaec;--muted:#9aa7ab;--border:#33444a;--danger:#ff9b92;--danger-solid:#b42318;--danger-border:#6b2f2b;--danger-bg:#3a1d1b;--danger-line:#6b2f2b;--success:#4ade80;--success-bg:#12301f;--info:#7cc0ff;--info-bg:#14283d;--info-line:#24476b;--drop-hover:#1a3a3e;--ad-border:#2c5256;color-scheme:dark}}
+</style>
+</head>
+<body>
+<div class="container">
+<header>
+  <h1>Vinted AI Listing Generator</h1>
+  <div class="header-actions">
+    <button class="btn" id="settingsBtn">⚙️ Instellingen</button>
+  </div>
+</header>
+<div id="globalError" class="error" role="alert"></div>
+<div id="globalNotice" class="notice" role="status"></div>
+<main class="grid" style="margin-top:14px">
+<section class="stack">
+  <div class="card">
+    <h2>Foto's toevoegen</h2>
+    <label class="drop" id="dropZone" for="fileInput" tabindex="0" aria-label="Foto's uploaden"><svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m0 0L7.5 7.5M12 3l4.5 4.5"/><path d="M4 15.5v3A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5v-3"/></svg><strong>Foto's uploaden</strong><small>Max. 15 foto's · max. 15 MB per foto</small></label>
+    <input id="fileInput" class="file-input-hidden" type="file" accept="image/*,.heic,.heif" multiple>
+    <div class="thumbs" id="thumbnails"></div>
+    <div class="status" id="processing" hidden>Foto's verwerken…</div>
+    <div class="error" id="uploadError" role="alert"></div>
+  </div>
+  <div>
+    <div class="generate-row">
+      <button class="generate" id="mainBtn" disabled>✨ Generate</button>
+      <details class="usage-panel" aria-live="polite">
+        <summary><span>Geschatte kosten: <strong id="usageCostSummary">—</strong></span><span id="usageModel">—</span></summary>
+        <div class="usage-grid"><span>Inputtokens</span><span id="usageInput">—</span><span>Outputtokens</span><span id="usageOutput">—</span><span>Zoekopdrachten</span><span id="usageSearch">—</span><span>Foto tokens (schatting)</span><span id="usageImages">—</span><span>Totale tokens</span><span id="usageTotal">—</span><span>Totale kosten</span><span id="usageCost">—</span></div>
+        <div class="usage-foot">Prijsindicatie wordt apart op de achtergrond opgehaald. Foto-tokenaantal is een schatting. Kosten in USD.</div>
+      </details>
+    </div>
+  </div>
+  <div class="card ad-card">
+    <h2>Jouw advertentie</h2>
+    <div class="field"><label for="outputTitle">Titel</label><div class="inputcopy"><input id="outputTitle" placeholder="Titel verschijnt hier"><button class="copy" data-copy="outputTitle" aria-label="Kopieer titel">⧉</button></div></div>
+    <div class="field"><label for="outputDesc">Omschrijving</label><div class="description-tools"><textarea id="outputDesc" placeholder="Omschrijving verschijnt hier"></textarea><button class="btn" id="improvePromptBtn" type="button">✎ Verbeter prompt</button><button class="copy" data-copy="outputDesc" aria-label="Kopieer omschrijving">⧉</button></div></div>
+  </div>
+</section>
+<aside class="stack">
+  <div class="card">
+    <h2>Vinted variabelen</h2>
+    <div class="var"><b>1. Categorie</b><span id="vCategorie">—</span></div>
+    <div class="var"><b>2. Merk</b><span id="vMerk">—</span></div>
+    <div class="var"><b>3. Kleuren</b><span id="vKleuren">—</span></div>
+    <div class="var"><b>4. Maat</b><span id="vMaat">—</span></div>
+    <div class="var"><b>5. Staat</b><span id="vStaat">—</span></div>
+    <div class="var"><b>6. Materiaal</b><span id="vMateriaal">—</span></div>
+    <div class="var"><b>7. Prijsindicatie</b><span id="vPrijs">Vinted: —<br>Andere kanalen: —</span></div>
+    <div class="source-list" id="priceSources"></div>
+  </div>
+  <div class="card">
+    <h2>Algemene feedback</h2>
+    <p class="muted">Feedback wordt lokaal op dit apparaat opgeslagen en blijft bewaard als je de browser sluit. Je kunt alles kopiëren, exporteren of afzonderlijk verwijderen.</p>
+    <div class="actions" style="justify-content:flex-start">
+      <button class="btn primary" id="generalFeedbackBtn">＋ Feedback toevoegen</button>
+      <button class="btn" id="copyAllFeedbackBtn">⧉ Kopieer alles</button>
+      <button class="btn danger" id="clearAllFeedbackBtn">Wis alles</button>
+    </div>
+    <div id="feedbackList" class="feedback-list"><div class="empty">Feedback wordt geladen…</div></div>
+    <p class="muted" style="margin-top:14px">Deze feedback wordt verzameld als input voor toekomstige versies van de app. Feedback wordt niet direct of automatisch doorgevoerd; de verzameling wordt eerst beoordeeld.</p>
+    <button class="btn" id="exportBtn" style="margin-top:10px">📥 Exporteer feedback (<span id="dbCount">0</span>)</button>
+  </div>
+</aside>
+</main>
+</div>
+
+<div class="modal-bg" id="settingsModal"><div class="modal">
+  <h2>Instellingen</h2><p>Je API-sleutel en modelkeuze worden lokaal in deze browser opgeslagen. Een API-sleutel in browseropslag is niet geschikt voor een publieke app.</p>
+  <div class="field"><label for="apiKey">Anthropic API-sleutel</label><input id="apiKey" type="password" autocomplete="off" placeholder="sk-ant-…"></div>
+  <div class="field"><label for="modelSelectSettings">Standaardmodel</label><select id="modelSelectSettings"><option value="haiku">Haiku — snel, goedkoop</option><option value="sonnet">Sonnet — meer nuance, sterkere analyse</option></select></div>
+  <div class="field"><label for="themeSelect">Weergave</label><select id="themeSelect"><option value="auto">Automatisch (volgt je telefoon)</option><option value="light">Licht</option><option value="dark">Donker</option></select></div>
+  <div class="actions"><button class="btn" data-close="settingsModal">Sluiten</button><button class="btn" id="exportSettingsBtn">Exporteer JSON</button><button class="btn" id="importSettingsBtn">Importeer instellingen</button><input id="importSettingsFile" type="file" accept="application/json" hidden><button class="btn primary" id="saveSettingsBtn">Opslaan</button></div>
+</div></div>
+
+<div class="modal-bg" id="feedbackModal"><div class="modal">
+  <h2 id="feedbackModalTitle">Feedback</h2><p id="feedbackModalHelp">Je feedback wordt lokaal opgeslagen.</p>
+  <div class="field"><label for="feedbackText">Feedback / correctie</label><textarea id="feedbackText" placeholder="Wat ging goed of fout? Wat moet de AI voortaan anders doen?"></textarea></div>
+  <div class="field"><label for="feedbackExtra">Aanvullende context (optioneel)</label><textarea id="feedbackExtra" placeholder="Bijvoorbeeld: merklabel was zichtbaar op foto 2; de maat is M."></textarea></div>
+  <div class="actions"><button class="btn" data-close="feedbackModal">Annuleren</button><button class="btn primary" id="saveFeedbackBtn">Feedback opslaan</button></div>
+</div></div>
+
+<div class="modal-bg" id="promptModal"><div class="modal">
+  <h2>Prompts verbeteren</h2>
+  <div class="field"><label for="titlePromptEditor">Titel-prompt</label><textarea id="titlePromptEditor" style="min-height:120px"></textarea><button class="btn" id="suggestTitlePromptBtn">✦ Verbeter titel-prompt met AI</button></div>
+  <div class="field"><label for="promptEditor">Omschrijving-prompt</label><textarea id="promptEditor" style="min-height:150px"></textarea><button class="btn" id="suggestPromptBtn">✦ Verbeter omschrijving-prompt met AI</button></div>
+  <div class="prompt-diff" id="promptStatus">De opgeslagen prompt wordt automatisch geladen.</div>
+  <div class="actions"><button class="btn" data-close="promptModal">Annuleren</button><button class="btn primary" id="savePromptBtn">Opslaan en gebruiken</button></div>
+</div></div>
+<div class="lightbox" id="lightbox" role="dialog" aria-label="Foto vergroot"><button class="lightbox-close" id="lightboxClose" type="button" aria-label="Sluiten">×</button><img id="lightboxImg" alt="Vergrote foto"></div>
+<footer style="text-align:center;color:#9ca3af;font-size:.72rem;margin:22px 0 4px;letter-spacing:.04em">Made by Moot</footer>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const MAX_PHOTOS = 15;
+const MAX_FILE_BYTES = 15 * 1024 * 1024;
+const LISTING_TOKEN_LIMITS = {haiku:100000,sonnet:50000};
+const MAX_OUTPUT_TOKENS = 4000;
+const MAX_PRICE_OUTPUT_TOKENS = 2200;
+const MODEL_IDS = {haiku:"claude-haiku-5-5", sonnet:"claude-sonnet-5-5"};
+// USD per million tokens. Verified against Anthropic's published API pricing.
+const MODEL_PRICES = {haiku:{input:0.10,output:0.50},sonnet:{input:2,output:10}};
+const SEARCH_USD = 10 / 1000;
+const DEFAULT_DESCRIPTION_PROMPT = "Schrijf een natuurlijke, duidelijke en aantrekkelijke Nederlandse Vinted-omschrijving. Benoem alleen kenmerken die daadwerkelijk op de foto's zichtbaar zijn of betrouwbaar zijn vastgesteld. Vermeld staat, pasvorm, relevante details en eventuele zichtbare gebreken. Lees labels niet volledig uit: vermeld alleen relevante informatie voor kopers, zoals merk en maat. Neem geen wasvoorschriften, productienummers, lange technische labelteksten of irrelevante percentages over. Materiaal alleen noemen als dit verkooprelevant en betrouwbaar leesbaar is. Houd de tekst compact, scanbaar en geloofwaardig; gebruik geen overdreven verkooppraatjes, emoji's of verzonnen informatie.";
+const DEFAULT_TITLE_PROMPT = "Schrijf een korte, duidelijke en goed vindbare Nederlandse Vinted-titel van maximaal 60 tekens. Gebruik waar betrouwbaar vastgesteld bij voorkeur merk, kledingstuk en relevante uitvoering of maat. Zet de belangrijkste zoektermen vooraan. Vermijd overbodige bijvoeglijke naamwoorden, emoji's, hoofdlettergebruik om aandacht te trekken en informatie die niet uit de foto's blijkt. Verzin niets.";
+const STORAGE_KEYS = {api:"anthropic_api_key",model:"vinted_model",prompt:"vinted_description_prompt",titlePrompt:"vinted_title_prompt",usage:"vinted_usage_log",theme:"vinted_theme"};
+let uploadedImages = [], lastAiResult = null, generated = false, db = null, feedbackMode = "general", busy = false, activeRunId = 0, currentGenerationUsage = null;
+const fileInput = $("fileInput"), dropZone = $("dropZone"), thumbs = $("thumbnails"), mainBtn = $("mainBtn");
+
+function safeGet(key, fallback="") { try { const v=localStorage.getItem(key); return v===null?fallback:v; } catch { return fallback; } }
+function safeSet(key,value) { try { localStorage.setItem(key,value); return true; } catch { showError("Lokale opslag is niet beschikbaar of is vol. Exporteer je feedback/instellingen en maak opslagruimte vrij."); return false; } }
+function showError(message, target="globalError") { const el=$(target); el.textContent=message; el.style.display="block"; }
+function hideError(target="globalError") { const el=$(target); el.textContent=""; el.style.display="none"; }
+function showNotice(message, success=false) { const el=$("globalNotice"); el.textContent=message; el.style.display="block"; el.style.color=success?"var(--success)":"var(--info)"; el.style.background=success?"var(--success-bg)":"var(--info-bg)"; }
+function clearNotice(){ $("globalNotice").style.display="none"; }
+function uid(){return (crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));}
+function currentModel(){return $("modelSelectSettings").value || safeGet(STORAGE_KEYS.model,"haiku");}
+function currentPrompt(){return safeGet(STORAGE_KEYS.prompt,DEFAULT_DESCRIPTION_PROMPT);}
+function currentTitlePrompt(){return safeGet(STORAGE_KEYS.titlePrompt,DEFAULT_TITLE_PROMPT);}
+function formatNum(n){return Number(n||0).toLocaleString("nl-NL");}
+function money(n){return "$"+Number(n||0).toFixed(4);}
+function calcCost(model,input,output,searches){const p=MODEL_PRICES[model]||MODEL_PRICES.haiku;return (input*p.input+output*p.output)/1_000_000+searches*SEARCH_USD;}
+function readUsageLog(){try{return JSON.parse(safeGet(STORAGE_KEYS.usage,"[]"))||[];}catch{return [];}}
+function writeUsage(entry){const log=readUsageLog();log.unshift(entry);safeSet(STORAGE_KEYS.usage,JSON.stringify(log.slice(0,100)));}
+function renderUsage(entry){if(!entry){["usageModel","usageInput","usageOutput","usageSearch","usageImages","usageTotal","usageCost","usageCostSummary"].forEach(id=>$(id).textContent="—");return;}
+  $("usageModel").textContent=entry.modelLabel||entry.model;
+  $("usageInput").textContent=formatNum(entry.inputTokens);
+  $("usageOutput").textContent=formatNum(entry.outputTokens);
+  $("usageSearch").textContent=formatNum(entry.searches);
+  $("usageImages").textContent=entry.imageTokensEstimate?formatNum(entry.imageTokensEstimate):"—";
+  $("usageTotal").textContent=formatNum(entry.inputTokens+entry.outputTokens);
+  $("usageCost").textContent=money(entry.costUsd);$("usageCostSummary").textContent=money(entry.costUsd);
+}
+function openModal(id){$(id).classList.add("open");}
+function closeModal(id){$(id).classList.remove("open");}
+document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>closeModal(b.dataset.close)));
+
+function openPicker(input){input.click();}
+dropZone.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openPicker(fileInput);}});
+fileInput.addEventListener("change",async e=>{const files=Array.from(e.target.files||[]);fileInput.value="";try{await handleFiles(files);}catch(err){busy=false;$("processing").hidden=true;showError("Uploaden mislukt: "+err.message,"uploadError");updateMainButton();}});
+["dragenter","dragover"].forEach(type=>dropZone.addEventListener(type,e=>{e.preventDefault();dropZone.style.borderColor="var(--primary)";dropZone.style.background="var(--drop-hover)";}));
+["dragleave","drop"].forEach(type=>dropZone.addEventListener(type,e=>{e.preventDefault();dropZone.style.borderColor="";dropZone.style.background="";}));
+dropZone.addEventListener("drop",e=>{handleFiles(Array.from(e.dataTransfer.files||[])).catch(err=>{busy=false;$("processing").hidden=true;showError("Uploaden mislukt: "+err.message,"uploadError");updateMainButton();});});
+function loadImage(blob){return new Promise((resolve,reject)=>{const url=URL.createObjectURL(blob),img=new Image();img.onload=()=>{URL.revokeObjectURL(url);resolve(img);};img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("Afbeelding kon niet worden geopend of is beschadigd."));};img.src=url;});}
+async function processFile(file){
+  if(file.size>MAX_FILE_BYTES)throw new Error("Bestand is groter dan 15 MB.");
+  let blob=file;const name=(file.name||"").toLowerCase(),heic=/image\/hei[cf]/i.test(file.type)||/\.(heic|heif)$/.test(name);
+  if(heic){if(!window.heic2any)throw new Error("HEIC-conversie niet geladen. Controleer je internetverbinding of deel de foto als JPEG.");try{const converted=await window.heic2any({blob:file,toType:"image/jpeg",quality:.84});blob=Array.isArray(converted)?converted[0]:converted;}catch{throw new Error("HEIC-foto kon niet worden omgezet. Probeer JPEG.");}}
+  const img=await loadImage(blob);let w=img.naturalWidth,h=img.naturalHeight;if(!w||!h)throw new Error("Afbeelding heeft geen geldige afmetingen.");
+  const max=1000;if(Math.max(w,h)>max){const scale=max/Math.max(w,h);w=Math.round(w*scale);h=Math.round(h*scale);}
+  const canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;const ctx=canvas.getContext("2d");if(!ctx)throw new Error("Canvas niet beschikbaar in deze browser.");
+  ctx.fillStyle="#fff";ctx.fillRect(0,0,w,h);ctx.drawImage(img,0,0,w,h);const dataUrl=canvas.toDataURL("image/jpeg",.78);canvas.width=0;canvas.height=0;
+  if(!dataUrl||dataUrl==="data:,")throw new Error("Afbeelding kon niet worden verkleind.");return{id:uid(),base64:dataUrl.split(",")[1],dataUrl,name:file.name||"Foto",width:w,height:h};
+}
+async function handleFiles(fileList){
+  const incoming=Array.from(fileList||[]);if(!incoming.length)return;
+  const valid=incoming.filter(f=>f.type.startsWith("image/")||/\.(heic|heif)$/i.test(f.name));
+  if(!valid.length){showError("Geen ondersteunde afbeeldingen gevonden. Gebruik JPEG, PNG, WebP, GIF of HEIC.","uploadError");return;}
+  const capacity=MAX_PHOTOS-uploadedImages.length;const accepted=valid.slice(0,Math.max(0,capacity));
+  if(valid.length>capacity)showError("Maximaal 15 foto's per advertentie. Er zijn "+capacity+" extra foto('s) toegevoegd; de overige zijn overgeslagen.","uploadError");else hideError("uploadError");
+  if(!accepted.length){showError("Je hebt al 15 foto's toegevoegd. Verwijder eerst een foto om een andere toe te voegen.","uploadError");return;}
+  $("processing").hidden=false;mainBtn.disabled=true;busy=true;
+  const failed=[],results=new Array(accepted.length);let nextIdx=0,flushed=0;
+  const flush=()=>{let changed=false;while(flushed<accepted.length&&results[flushed]!==undefined){if(results[flushed])uploadedImages.push(results[flushed]);flushed++;changed=true;}if(changed)renderThumbnails();};
+  const worker=async()=>{while(nextIdx<accepted.length){const i=nextIdx++,file=accepted[i];try{results[i]=await processFile(file);}catch(err){results[i]=null;failed.push((file.name||"Bestand")+": "+err.message);}flush();}};
+  await Promise.all(Array.from({length:Math.min(3,accepted.length)},worker));
+  $("processing").hidden=true;busy=false;
+  if(failed.length)showError("Deze foto's konden niet worden verwerkt: "+failed.join(" · "),"uploadError");
+  else if(valid.length<=capacity)hideError("uploadError");
+  updateMainButton();
+}
+function renderThumbnails(){saveDraft();thumbs.replaceChildren();uploadedImages.forEach(img=>{const item=document.createElement("div");item.className="thumb";const preview=document.createElement("img");preview.src=img.dataUrl;preview.alt="Foto-preview";preview.addEventListener("click",()=>openLightbox(img.dataUrl));const remove=document.createElement("button");remove.className="remove";remove.type="button";remove.textContent="×";remove.setAttribute("aria-label","Verwijder foto");remove.addEventListener("click",()=>{uploadedImages=uploadedImages.filter(x=>x.id!==img.id);renderThumbnails();updateMainButton();});item.append(preview,remove);thumbs.append(item);});}
+function openLightbox(src){$("lightboxImg").src=src;$("lightbox").classList.add("open");}
+function closeLightbox(){$("lightbox").classList.remove("open");$("lightboxImg").removeAttribute("src");}
+$("lightbox").addEventListener("click",closeLightbox);document.addEventListener("keydown",e=>{if(e.key==="Escape")closeLightbox();});
+function updateMainButton(){if(busy)return;if(generated){mainBtn.disabled=false;mainBtn.textContent="🗑️ Alles wissen";mainBtn.style.background="var(--danger-solid)";}else{mainBtn.textContent="✨ Generate";mainBtn.style.background="";mainBtn.disabled=uploadedImages.length===0;}}
+function clearListing(){activeRunId++;currentGenerationUsage=null;uploadedImages=[];lastAiResult=null;generated=false;renderUsage(null);renderThumbnails();["outputTitle","outputDesc"].forEach(id=>$(id).value="");["vCategorie","vMerk","vKleuren","vMaat","vStaat","vMateriaal"].forEach(id=>$(id).textContent="—");$("vPrijs").textContent="Vinted: — | Andere kanalen: —";$("priceSources").replaceChildren();hideError("uploadError");updateMainButton();window.scrollTo({top:0,behavior:"smooth"});}
+mainBtn.addEventListener("click",()=>{if(busy)return;if(generated){clearListing();return;}const key=safeGet(STORAGE_KEYS.api);if(!key){showError("Geen API-sleutel gevonden. Open Instellingen en sla je Anthropic API-sleutel op.");openModal("settingsModal");return;}if(!uploadedImages.length){showError("Voeg eerst minimaal één foto toe.");return;}runAnalysis(key);});
+
+const FIXED_SYSTEM_PROMPT=`Je bent een expert in tweedehands kleding en Vinted-advertenties. Analyseer de aangeleverde foto's zorgvuldig. Geef uitsluitend één geldig JSON-object, zonder markdown of tekst erbuiten, met exact deze structuur:
+{"titel":"maximaal 60 tekens","omschrijving":"Nederlandse advertentieomschrijving","variabelen":{"categorie":"Vinted-categoriepad","merk":"officiële merknaam of Geen merk gevonden","kleuren":[{"naam":"Zwart","hex":"#000000"}],"maat":"exacte maat of Geen maat gevonden","maat_gevonden":true,"staat":"Nieuw met label, Nieuw zonder label, Gebruikt maar nog netjes, Gebruikt of Versleten","materiaal":"hoofdmateriaal indien relevant en leesbaar"}}.
+Lees labels selectief: gebruik ze om merk en maat betrouwbaar vast te stellen, maar schrijf niet het volledige label over. Wasvoorschriften, productiecodes en lange technische labelteksten zijn niet interessant voor kopers. Als maat niet zichtbaar/leesbaar is, zet maat_gevonden false en maat Geen maat gevonden. Geef 1 tot maximaal 4 hoofdkleuren met Nederlandse naam en hex-code. Verzin geen merk, maat, materiaal of gebreken. Maak de titel volgens de instructies in title_instructions en de omschrijving volgens description_instructions. Geef een korte, aantrekkelijke en feitelijke advertentie. Er vindt in deze stap geen websearch plaats.
+
+<title_instructions>
+${"__TITLE_PROMPT_PLACEHOLDER__"}
+</title_instructions>
+
+<description_instructions>
+${"__DESCRIPTION_PROMPT_PLACEHOLDER__"}
+</description_instructions>
+
+Controleer vóór je antwoord of de JSON geldig is en alle verplichte velden aanwezig zijn.`;
+function buildSystemPrompt(){return FIXED_SYSTEM_PROMPT.replace("__DESCRIPTION_PROMPT_PLACEHOLDER__",currentPrompt()).replace("__TITLE_PROMPT_PLACEHOLDER__",currentTitlePrompt());}
+function mapApiError(status,message){if(status===401||status===403)return"Anthropic heeft de API-sleutel geweigerd. Controleer of de sleutel correct is en of deze actief is.";if(status===429)return"Anthropic rate limit bereikt of onvoldoende API-tegoed. Wacht even of controleer je Anthropic Console.";if(status===400)return"Anthropic heeft het verzoek afgewezen (400). Controleer model, API-instellingen en foutdetails: "+message;if(status===529||status===503)return"Anthropic is tijdelijk overbelast. Probeer het over enkele minuten opnieuw.";return"Anthropic API-fout ("+status+"): "+message;}
+async function callAnthropic(apiKey,body){let messages=[...(body.messages||[])],aggregate={input_tokens:0,output_tokens:0,cache_read_input_tokens:0,cache_creation_input_tokens:0,server_tool_use:{web_search_requests:0}},last=null;for(let turn=0;turn<6;turn++){let response;try{response=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":apiKey,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({...body,messages})});}catch(err){throw new Error("Geen verbinding met Anthropic. Controleer je internetverbinding en probeer opnieuw. Details: "+err.message);}const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(mapApiError(response.status,data.error?.message||"Geen verdere details."));last=data;const u=data.usage||{};for(const k of ["input_tokens","output_tokens","cache_read_input_tokens","cache_creation_input_tokens"])aggregate[k]+=Number(u[k]||0);aggregate.server_tool_use.web_search_requests+=Number(u.server_tool_use?.web_search_requests||0);if(data.stop_reason!=="pause_turn")break;messages.push({role:"assistant",content:data.content||[]});if(turn===5)throw new Error("Anthropic heeft de zoekactie niet binnen zes vervolgbeurten afgerond. Probeer opnieuw.");}last.usage=aggregate;return last;}
+function extractJson(text){const clean=(text||"").trim().replace(/^```(?:json)?\s*/i,"").replace(/\s*```$/i,"");try{return JSON.parse(clean);}catch{}const start=clean.indexOf("{"),end=clean.lastIndexOf("}");if(start<0||end<=start)throw new Error("Het AI-antwoord bevat geen compleet JSON-object. Probeer opnieuw.");try{return JSON.parse(clean.slice(start,end+1));}catch{throw new Error("Het AI-antwoord bevat ongeldige JSON. Er is niets overschreven; probeer opnieuw.");}}
+function recordUsage(model,data,kind="generation",imageTokensEstimate=0){const usage=data.usage||{};const input=Number(usage.input_tokens||0)+Number(usage.cache_read_input_tokens||0)+Number(usage.cache_creation_input_tokens||0);const output=Number(usage.output_tokens||0);const searches=Number(usage.server_tool_use?.web_search_requests||0);const billable=Number(usage.input_tokens||0)+Number(usage.cache_creation_input_tokens||0)*1.25+Number(usage.cache_read_input_tokens||0)*0.1;const cost=calcCost(model,billable,output,searches);const entry={id:uid(),timestamp:new Date().toISOString(),kind,model,modelLabel:model==="haiku"?"Haiku":"Sonnet",inputTokens:input,outputTokens:output,searches,imageTokensEstimate,costUsd:cost};writeUsage(entry);return entry;}
+function modelTokenLimit(model){return LISTING_TOKEN_LIMITS[model]||50000;}
+function combineUsage(a,b){return {model:a.model,modelLabel:a.modelLabel,inputTokens:a.inputTokens+(b?.inputTokens||0),outputTokens:a.outputTokens+(b?.outputTokens||0),searches:a.searches+(b?.searches||0),imageTokensEstimate:a.imageTokensEstimate,costUsd:a.costUsd+(b?.costUsd||0)};}
+async function runAnalysis(apiKey){
+  hideError();clearNotice();busy=true;const runId=++activeRunId;const model=currentModel();const limit=modelTokenLimit(model);mainBtn.disabled=true;mainBtn.textContent="Foto's analyseren…";$('vPrijs').textContent="Prijsindicatie wordt opgehaald zodra de advertentie klaar is…";$('priceSources').replaceChildren();
+  try{
+    const imageTokenEstimate=uploadedImages.reduce((sum,img)=>sum+Math.ceil(img.width/28)*Math.ceil(img.height/28),0);const estimatedInput=imageTokenEstimate+3500;const reserve=MAX_OUTPUT_TOKENS+3000;
+    if(estimatedInput+reserve>limit)throw new Error("De geschatte invoer is te groot voor de limiet van "+formatNum(limit)+" tokens voor "+(model==="haiku"?"Haiku":"Sonnet")+". Verwijder foto's of kies Haiku.");
+    const content=uploadedImages.map(img=>({type:"image",source:{type:"base64",media_type:"image/jpeg",data:img.base64}}));content.push({type:"text",text:"Analyseer deze foto's en maak direct de advertentietitel, omschrijving en kenmerken. Doe geen websearch. Houd het antwoord compact en volg exact het JSON-schema."});
+    const body={model:MODEL_IDS[model],max_tokens:MAX_OUTPUT_TOKENS,output_config:{effort:"low"},system:[{type:"text",text:buildSystemPrompt(),cache_control:{type:"ephemeral"}}],messages:[{role:"user",content}]};
+    const data=await callAnthropic(apiKey,body);if(runId!==activeRunId)return;const usage=recordUsage(model,data,"generation",imageTokenEstimate);currentGenerationUsage=usage;
+    if(data.stop_reason==="max_tokens")throw new Error("De advertentieanalyse bereikte de outputlimiet van "+MAX_OUTPUT_TOKENS+" tokens. De analyse is onvolledig; probeer opnieuw.");
+    const raw=(data.content||[]).filter(x=>x.type==="text").map(x=>x.text).join("\n");if(!raw.trim())throw new Error("Anthropic gaf geen tekstresultaat terug.");
+    const parsed=extractJson(raw);if(!parsed.titel||!parsed.omschrijving||!parsed.variabelen)throw new Error("Het AI-resultaat mist verplichte advertentievelden. Probeer opnieuw.");
+    lastAiResult=parsed;populate(parsed);generated=true;saveDraft();renderUsage(combineUsage(usage,null));updateMainButton();showNotice("Advertentie klaar. De prijsindicatie wordt nu automatisch op de achtergrond opgehaald.",true);$('outputTitle').scrollIntoView({behavior:"smooth",block:"center"});
+    busy=false;updateMainButton();void runPriceSearch(apiKey,parsed,model,runId);
+  }catch(err){if(runId===activeRunId)showError("Genereren mislukt: "+err.message);}
+  finally{if(runId===activeRunId){busy=false;updateMainButton();}}
+}
+async function runPriceSearch(apiKey,listing,model,runId){
+  try{
+    const compact={titel:listing.titel,merk:listing.variabelen?.merk,categorie:listing.variabelen?.categorie,maat:listing.variabelen?.maat,staat:listing.variabelen?.staat};
+    const prompt=`Zoek maximaal twee keer op het web naar actuele, vergelijkbare tweedehands aanbiedingen voor: ${JSON.stringify(compact)}. Geef vooral een bruikbare Vinted-prijsbandbreedte in euro's, bijvoorbeeld "€20–€30". Baseer de schatting op vergelijkbare artikelen, niet alleen op dezelfde categorie. Gebruik alleen echt gevonden resultaten en behandel zichtbare prijzen als vraagprijzen tenzij verkoop expliciet is bevestigd. Antwoord kort en uitsluitend als geldig JSON: {"prijs_vinted":"€X–€Y","prijs_toelichting":"maximaal één korte zin met de reden/zekerheid","prijs_bronnen":[{"platform":"...","titel":"...","prijs":"€...","url":"https://..."}]}. Maximaal drie relevante bronlinks. Geen prijs voor andere kanalen, geen lange onderbouwing, geen uitgebreide vergelijkingstabellen. Als er onvoldoende vergelijkingen zijn, geef dan een ruime schatting en zeg dat kort.`;
+    const data=await callAnthropic(apiKey,{model:MODEL_IDS.haiku,max_tokens:MAX_PRICE_OUTPUT_TOKENS,output_config:{effort:"low"},tools:[{type:"web_search_20250305",name:"web_search",max_uses:2}],messages:[{role:"user",content:prompt}]});if(runId!==activeRunId)return;
+    const usage=recordUsage("haiku",data,"price-search");currentGenerationUsage=combineUsage(currentGenerationUsage,usage);renderUsage(currentGenerationUsage);if(currentGenerationUsage.inputTokens+currentGenerationUsage.outputTokens>modelTokenLimit(model))showNotice("Let op: de totale generatie is boven de ingestelde richtlimiet van "+formatNum(modelTokenLimit(model))+" tokens uitgekomen. De API kan een server-side zoekresultaat niet vooraf exact begrenzen.");
+    if(data.stop_reason==="max_tokens")throw new Error("Prijszoekactie bereikte de outputlimiet.");const raw=(data.content||[]).filter(x=>x.type==="text").map(x=>x.text).join("\n");const price=extractJson(raw);lastAiResult={...lastAiResult,...price,variabelen:{...lastAiResult.variabelen,prijs_vinted:price.prijs_vinted,prijs_overig:price.prijs_overig}};updatePriceDisplay(price);saveDraft();
+    showNotice("Advertentie en prijsindicatie zijn klaar. De prijs is gebaseerd op maximaal twee gerichte websearches.",true);
+  }catch(err){if(runId!==activeRunId)return;$('vPrijs').textContent="Prijsindicatie niet beschikbaar. "+err.message;const p=document.createElement("p");p.className="muted";p.textContent="Je advertentie is wel succesvol gegenereerd. Je kunt later opnieuw proberen.";$('priceSources').replaceChildren(p);showNotice("Advertentie klaar; prijszoekactie mislukt: "+err.message);}
+}
+function populate(data){const v=data.variabelen||{};$("outputTitle").value=data.titel||"";$("outputDesc").value=data.omschrijving||"";$("vCategorie").textContent=v.categorie||"—";$("vMerk").textContent=v.merk||"—";$("vStaat").textContent=v.staat||"—";$("vMateriaal").textContent=v.materiaal||"—";$("vMaat").textContent=v.maat||"—";
+  const colors=Array.isArray(v.kleuren)?v.kleuren.slice(0,4):[];$("vKleuren").replaceChildren();if(!colors.length)$("vKleuren").textContent="—";colors.forEach((c,i)=>{const sw=document.createElement("i");sw.className="swatch";sw.style.backgroundColor=/^#[0-9a-f]{3,8}$/i.test(c.hex||"")?c.hex:"#ccc";sw.title=c.naam||"Kleur";const label=document.createTextNode((i?" / ":"")+(c.naam||"Onbekend"));$("vKleuren").append(sw,label);});
+  if(data.prijs_vinted||data.prijs_overig||data.prijszekerheid)updatePriceDisplay(data);else{$("vPrijs").textContent="Prijsindicatie wordt op de achtergrond opgehaald…";$("priceSources").replaceChildren();}
+}
+function updatePriceDisplay(data){const v=data.variabelen||data;$("vPrijs").textContent="Geschatte Vinted-prijs: "+(v.prijs_vinted||"Geen betrouwbare indicatie")+(data.prijs_toelichting?" · "+data.prijs_toelichting:"");const sourceBox=$("priceSources");sourceBox.replaceChildren();const sources=Array.isArray(data.prijs_bronnen)?data.prijs_bronnen:[];if(sources.length){const heading=document.createElement("strong");heading.textContent="Prijsvergelijkingen:";sourceBox.append(heading);sources.slice(0,3).forEach(s=>{try{const url=new URL(s.url);if(!["http:","https:"].includes(url.protocol))return;const a=document.createElement("a");a.href=url.href;a.target="_blank";a.rel="noopener noreferrer";a.textContent=[s.platform,s.titel,s.prijs].filter(Boolean).join(" · ")||url.hostname;sourceBox.append(a);}catch{}});}else{const p=document.createElement("p");p.className="muted";p.textContent="Geen vergelijkingsbronnen beschikbaar.";sourceBox.append(p);}}
+
+
+// Kopieerknoppen bij titel en omschrijving
+document.querySelectorAll("[data-copy]").forEach(btn=>btn.addEventListener("click",async()=>{const value=$(btn.dataset.copy).value;if(!value){showError("Er staat nog geen tekst om te kopiëren.");return;}try{await navigator.clipboard.writeText(value);btn.textContent="✓";setTimeout(()=>btn.textContent="⧉",1100);}catch{showError("Kopiëren is niet toegestaan in deze browser. Open de pagina via HTTPS of kopieer de tekst handmatig.");}}));
+
+// Modelkeuze onthouden
+const savedModel=safeGet(STORAGE_KEYS.model,"haiku");$("modelSelectSettings").value=savedModel==="sonnet"?"sonnet":"haiku";
+
+
+// Weergave: automatisch / licht / donker
+function applyTheme(mode){const root=document.documentElement;if(mode==="light"||mode==="dark")root.setAttribute("data-theme",mode);else root.removeAttribute("data-theme");const dark=mode==="dark"||(mode!=="light"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);const m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",dark?"#0f1517":"#007782");}
+function currentTheme(){const t=safeGet(STORAGE_KEYS.theme,"auto");return t==="light"||t==="dark"?t:"auto";}
+applyTheme(currentTheme());$("themeSelect").value=currentTheme();
+$("themeSelect").addEventListener("change",e=>{const v=e.target.value;safeSet(STORAGE_KEYS.theme,v);applyTheme(v);});
+if(window.matchMedia)matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change",()=>applyTheme(currentTheme()));
+
+// Instellingen en back-up
+$("settingsBtn").addEventListener("click",()=>{$("apiKey").value=safeGet(STORAGE_KEYS.api);$("modelSelectSettings").value=currentModel();openModal("settingsModal");});
+$("saveSettingsBtn").addEventListener("click",()=>{const key=$("apiKey").value.trim();if(key&&!key.startsWith("sk-ant-")){showError("De API-sleutel lijkt niet op een Anthropic-sleutel (verwacht sk-ant-…). Controleer de invoer.");return;}if(key)safeSet(STORAGE_KEYS.api,key);safeSet(STORAGE_KEYS.model,$("modelSelectSettings").value);$("modelSelectSettings").value=safeGet(STORAGE_KEYS.model,"haiku");closeModal("settingsModal");showNotice("Instellingen opgeslagen in deze browser.",true);});
+function getSettingsExport(){return {model:currentModel(),descriptionPrompt:currentPrompt(),titlePrompt:currentTitlePrompt(),exportedAt:new Date().toISOString()};}
+$("exportSettingsBtn").addEventListener("click",()=>{const payload=getSettingsExport();downloadBlob(JSON.stringify(payload,null,2),"vinted-ai-instellingen.json","application/json");});
+$("importSettingsBtn").addEventListener("click",()=>$("importSettingsFile").click());
+$("importSettingsFile").addEventListener("change",async e=>{const f=e.target.files?.[0];if(!f)return;try{const data=JSON.parse(await f.text());if(data.model)safeSet(STORAGE_KEYS.model,data.model==="sonnet"?"sonnet":"haiku");if(typeof data.descriptionPrompt==="string"&&data.descriptionPrompt.trim())safeSet(STORAGE_KEYS.prompt,data.descriptionPrompt);if(typeof data.titlePrompt==="string"&&data.titlePrompt.trim())safeSet(STORAGE_KEYS.titlePrompt,data.titlePrompt);$("modelSelectSettings").value=safeGet(STORAGE_KEYS.model,"haiku");showNotice("Instellingen geïmporteerd en lokaal opgeslagen.",true);}catch{showError("Instellingenbestand is ongeldig of beschadigd.");}finally{e.target.value="";}});
+function downloadBlob(content,name,type){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1200);}
+
+// Promptbeheer: AI-voorstel, daarna handmatig aanpassen en permanent opslaan
+$("improvePromptBtn").addEventListener("click",()=>{$("promptEditor").value=currentPrompt();$("titlePromptEditor").value=currentTitlePrompt();$("promptStatus").textContent="";openModal("promptModal");});
+$("suggestPromptBtn").addEventListener("click",async()=>{const key=safeGet(STORAGE_KEYS.api);if(!key){showError("Sla eerst je Anthropic API-sleutel op via Instellingen.");return;}const button=$("suggestPromptBtn");button.disabled=true;button.textContent="Bezig…";try{const model=currentModel();const response=await callAnthropic(key,{model:MODEL_IDS[model],max_tokens:1200,output_config:{effort:"low"},system:"Je bent een prompt engineer voor een Nederlandstalige Vinted-advertentiegenerator. Verbeter uitsluitend de instructie voor het schrijven van de advertentieomschrijving. Behoud feitelijke nauwkeurigheid, voorkom verzinsels en maak de prompt concreet en compact. Geef alleen de nieuwe prompttekst, zonder toelichting of markdown.",messages:[{role:"user",content:"Verbeter deze omschrijvingsprompt:\n\n"+$("promptEditor").value}]});const raw=(response.content||[]).filter(x=>x.type==="text").map(x=>x.text).join("\n").trim();if(!raw)throw new Error("AI gaf geen promptvoorstel terug.");$("promptEditor").value=raw;const usage=recordUsage(model,response,"prompt-improvement");$("promptStatus").textContent="AI-voorstel gemaakt. Kosten: "+money(usage.costUsd)+". Controleer en pas aan voordat je opslaat.";}catch(err){showError("Prompt verbeteren mislukt: "+err.message);}finally{button.disabled=false;button.textContent="✦ Verbeter omschrijvingsprompt met AI";}});
+$("suggestTitlePromptBtn").addEventListener("click",async()=>{const key=safeGet(STORAGE_KEYS.api);if(!key){showError("Sla eerst je Anthropic API-sleutel op via Instellingen.");return;}const button=$("suggestTitlePromptBtn");button.disabled=true;button.textContent="Bezig…";try{const model=currentModel();const response=await callAnthropic(key,{model:MODEL_IDS[model],max_tokens:800,output_config:{effort:"low"},system:"Je bent een prompt engineer voor een Nederlandstalige Vinted-advertentiegenerator. Verbeter uitsluitend de instructie voor het schrijven van advertentietitels. Maak deze concreet, compact en gericht op relevante zoektermen. De titel moet feitelijk blijven en maximaal 60 tekens zijn. Geef alleen de nieuwe prompttekst, zonder toelichting of markdown.",messages:[{role:"user",content:"Verbeter deze titelprompt:\n\n"+$("titlePromptEditor").value}]});const raw=(response.content||[]).filter(x=>x.type==="text").map(x=>x.text).join("\n").trim();if(!raw)throw new Error("AI gaf geen promptvoorstel terug.");$("titlePromptEditor").value=raw;const usage=recordUsage(model,response,"title-prompt-improvement");$("promptStatus").textContent="AI-voorstel voor titelprompt gemaakt. Kosten: "+money(usage.costUsd)+". Controleer en pas aan voordat je opslaat.";}catch(err){showError("Titelprompt verbeteren mislukt: "+err.message);}finally{button.disabled=false;button.textContent="✦ Verbeter titelprompt met AI";}});
+$("savePromptBtn").addEventListener("click",()=>{const value=$("promptEditor").value.trim(),titleValue=$("titlePromptEditor").value.trim();if(value.length<20||titleValue.length<20){showError("Beide prompts moeten minimaal 20 tekens bevatten.");return;}if(safeSet(STORAGE_KEYS.prompt,value)&&safeSet(STORAGE_KEYS.titlePrompt,titleValue)){closeModal("promptModal");showNotice("Titel- en omschrijvingsprompt opgeslagen en worden vanaf de volgende generatie gebruikt.",true);}});
+
+// IndexedDB: behoudt bestaande feedback uit versie 1
+function initDB(){if(!("indexedDB" in window)){renderFeedbackUnavailable();return;}let req;try{req=indexedDB.open("VintedAIFeedbackDB",1);}catch{renderFeedbackUnavailable();return;}req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains("feedback"))d.createObjectStore("feedback",{keyPath:"id",autoIncrement:true});};req.onsuccess=()=>{db=req.result;db.onversionchange=()=>db.close();updateDbCounter();renderFeedbackList();};req.onerror=()=>{db=null;renderFeedbackUnavailable();};}
+function renderFeedbackUnavailable(){$("feedbackList").innerHTML="<div class=\"empty\">Lokale feedbackopslag is niet beschikbaar. Controleer de browserinstellingen of gebruik een andere browser.</div>";$("dbCount").textContent="0";}
+function feedbackStore(){if(!db)throw new Error("Lokale feedbackdatabase is niet beschikbaar.");return db.transaction("feedback","readwrite").objectStore("feedback");}
+function updateDbCounter(){if(!db)return;try{const req=db.transaction("feedback","readonly").objectStore("feedback").count();req.onsuccess=()=>$("dbCount").textContent=req.result;req.onerror=()=>showError("Feedbackaantal kon niet worden geladen.");}catch{showError("Lokale feedbackdatabase kon niet worden gelezen.");}}
+function openFeedback(mode){feedbackMode=mode;$("feedbackModalTitle").textContent=mode==="listing"?"Feedback op deze advertentie":"Algemene feedback";$("feedbackModalHelp").textContent=mode==="listing"?"De huidige AI-uitvoer wordt samen met je correctie opgeslagen.":"Leg een algemene observatie of verbetering vast voor toekomstige analyses.";$("feedbackText").value="";$("feedbackExtra").value="";openModal("feedbackModal");}
+$("generalFeedbackBtn").addEventListener("click",()=>openFeedback("general"));
+$("saveFeedbackBtn").addEventListener("click",()=>{const text=$("feedbackText").value.trim(),extra=$("feedbackExtra").value.trim();if(!text){showError("Vul eerst feedback in.");return;}if(!db){showError("Feedback kan niet worden opgeslagen: lokale database niet beschikbaar.");return;}const row={timestamp:new Date().toISOString(),type:feedbackMode,feedback:text,extra,listing_title:feedbackMode==="listing"?$("outputTitle").value.trim():"",ai_output:feedbackMode==="listing"?lastAiResult:null};let req;try{req=feedbackStore().add(row);}catch{showError("Feedback opslaan is mislukt. Probeer opnieuw.");return;}req.onsuccess=()=>{closeModal("feedbackModal");renderFeedbackList();updateDbCounter();showNotice("Feedback lokaal opgeslagen.",true);};req.onerror=()=>showError("Feedback kon niet worden opgeslagen. Mogelijk is de lokale opslag vol.");});
+function feedbackTextForCopy(row){return ["Type: "+(row.type==="listing"?"Advertentie":"Algemeen"),"Datum: "+(row.timestamp||""),row.listing_title?"Advertentie: "+row.listing_title:"", "Feedback: "+(row.feedback||row.user_correction||""),row.extra?"Extra: "+row.extra:"",row.user_correction?"Correctie: "+row.user_correction:""].filter(Boolean).join("\n");}
+function renderFeedbackList(){if(!db)return;let req;try{req=db.transaction("feedback","readonly").objectStore("feedback").getAll();}catch{showError("Feedbacklijst kon niet worden geopend.");return;}req.onsuccess=()=>{const rows=(req.result||[]).sort((a,b)=>(b.timestamp||"").localeCompare(a.timestamp||""));const box=$("feedbackList");box.replaceChildren();if(!rows.length){const empty=document.createElement("div");empty.className="empty";empty.textContent="Nog geen feedback opgeslagen.";box.append(empty);return;}rows.forEach(row=>{const item=document.createElement("div");item.className="feedback-item";const head=document.createElement("div");head.className="feedback-item-head";const meta=document.createElement("small");meta.textContent=(row.type==="listing"?"Advertentiefeedback":"Algemene feedback")+" · "+(row.timestamp?new Date(row.timestamp).toLocaleString("nl-NL"):"datum onbekend")+(row.listing_title?" · "+row.listing_title:"");head.append(meta);const content=document.createElement("p");content.textContent=row.feedback||row.user_correction||"(Lege feedback)";const actions=document.createElement("div");actions.className="feedback-item-actions";const copy=document.createElement("button");copy.className="btn";copy.type="button";copy.textContent="⧉ Kopieer";copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(feedbackTextForCopy(row));copy.textContent="✓ Gekopieerd";setTimeout(()=>copy.textContent="⧉ Kopieer",1200);}catch{showError("Kopiëren niet beschikbaar. Open de pagina via HTTPS.");}});const del=document.createElement("button");del.className="btn danger";del.type="button";del.textContent="Wis";del.addEventListener("click",()=>deleteFeedback(row.id));actions.append(copy,del);item.append(head,content);if(row.extra){const extra=document.createElement("p");extra.className="muted";extra.textContent="Extra: "+row.extra;item.append(extra);}item.append(actions);box.append(item);});};req.onerror=()=>showError("Feedback kon niet worden geladen.");}
+function deleteFeedback(id){if(!db)return;let req;try{req=feedbackStore().delete(id);}catch{showError("Feedback verwijderen is mislukt.");return;}req.onsuccess=()=>{renderFeedbackList();updateDbCounter();};req.onerror=()=>showError("Feedbackitem kon niet worden verwijderd.");}
+function getAllFeedback(){return new Promise((resolve,reject)=>{if(!db){reject(new Error("Lokale feedbackdatabase niet beschikbaar."));return;}let req;try{req=db.transaction("feedback","readonly").objectStore("feedback").getAll();}catch(err){reject(err);return;}req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(new Error("Feedback kon niet worden gelezen."));});}
+$("copyAllFeedbackBtn").addEventListener("click",async()=>{try{const rows=await getAllFeedback();if(!rows.length){showNotice("Er is nog geen feedback om te kopiëren.");return;}const text=rows.sort((a,b)=>(a.timestamp||"").localeCompare(b.timestamp||"")).map(feedbackTextForCopy).join("\n\n---\n\n");await navigator.clipboard.writeText(text);showNotice(rows.length+" feedbackitems gekopieerd.",true);}catch(err){showError("Feedback kopiëren mislukt: "+err.message);}});
+$("clearAllFeedbackBtn").addEventListener("click",()=>{if(!db){showError("Lokale feedbackdatabase niet beschikbaar.");return;}if(!confirm("Weet je zeker dat je alle opgeslagen feedback permanent wilt wissen? Dit kan niet ongedaan worden gemaakt."))return;let req;try{req=feedbackStore().clear();}catch{showError("Feedback wissen is mislukt.");return;}req.onsuccess=()=>{renderFeedbackList();updateDbCounter();showNotice("Alle feedback is gewist.",true);};req.onerror=()=>showError("Niet alle feedback kon worden gewist.");});
+$("exportBtn").addEventListener("click",async()=>{try{const rows=await getAllFeedback();if(!rows.length){showNotice("Er is nog geen feedback om te exporteren.");return;}const ordered=rows.sort((a,b)=>(a.timestamp||"").localeCompare(b.timestamp||""));const documentText=["VINTED AI — FEEDBACKOVERZICHT","Geëxporteerd: "+new Date().toLocaleString("nl-NL"),"Aantal feedbackitems: "+ordered.length,"",...ordered.flatMap((row,index)=>{const parts=["==================================================","FEEDBACK "+(index+1),"Type: "+(row.type==="listing"?"Advertentiefeedback":"Algemene feedback"),"Datum: "+(row.timestamp?new Date(row.timestamp).toLocaleString("nl-NL"):"onbekend")];if(row.listing_title)parts.push("Advertentie: "+row.listing_title);parts.push("","Feedback:",row.feedback||row.user_correction||"(geen tekst)");if(row.extra)parts.push("","Aanvullende context:",row.extra);if(row.user_correction)parts.push("","Correctie:",row.user_correction);if(row.ai_output)parts.push("","AI-uitvoer bij feedback:",JSON.stringify(row.ai_output,null,2));return parts.concat("");})].join("\n");downloadBlob(documentText,"vinted-ai-feedback-"+new Date().toISOString().slice(0,10)+".txt","text/plain;charset=utf-8");}catch(err){showError("Feedback exporteren mislukt: "+err.message);}});
+
+
+// Concept bewaren: foto's + resultaat blijven na verversen bewaard (alleen lokaal in deze browser)
+let draftDb=null,draftTimer=null;
+function initDraftDB(){return new Promise(resolve=>{if(!("indexedDB" in window))return resolve(null);let req;try{req=indexedDB.open("VintedAIDraftDB",1);}catch{return resolve(null);}req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains("draft"))d.createObjectStore("draft");};req.onsuccess=()=>{draftDb=req.result;draftDb.onversionchange=()=>draftDb.close();resolve(draftDb);};req.onerror=()=>resolve(null);});}
+function saveDraft(){clearTimeout(draftTimer);draftTimer=setTimeout(()=>{if(!draftDb)return;try{const store=draftDb.transaction("draft","readwrite").objectStore("draft");if(!uploadedImages.length&&!generated){store.delete("current");return;}store.put({images:uploadedImages.map(i=>({id:i.id,dataUrl:i.dataUrl,name:i.name,width:i.width,height:i.height})),generated,lastAiResult,title:$("outputTitle").value,desc:$("outputDesc").value,savedAt:Date.now()},"current");}catch{}},400);}
+function loadDraft(){return new Promise(resolve=>{if(!draftDb)return resolve(null);try{const req=draftDb.transaction("draft","readonly").objectStore("draft").get("current");req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>resolve(null);}catch{resolve(null);}});}
+async function restoreDraft(){await initDraftDB();const d=await loadDraft();if(!d||!Array.isArray(d.images)||(!d.images.length&&!d.generated))return;
+  uploadedImages=d.images.filter(i=>i&&typeof i.dataUrl==="string"&&i.dataUrl.includes(",")).map(i=>({...i,base64:i.dataUrl.split(",")[1]}));
+  if(d.generated&&d.lastAiResult){lastAiResult=d.lastAiResult;populate(lastAiResult);generated=true;if(!lastAiResult.prijs_vinted)$("vPrijs").textContent="Prijsindicatie niet opgehaald.";$("outputTitle").value=d.title||$("outputTitle").value;$("outputDesc").value=d.desc||$("outputDesc").value;}
+  renderThumbnails();updateMainButton();showNotice("Vorig concept hersteld.",true);}
+["outputTitle","outputDesc"].forEach(id=>$(id).addEventListener("input",saveDraft));
+
+// Herstel laatste gebruiksmeter en start database
+const usageLog=readUsageLog();const lastGeneration=usageLog.find(x=>x.kind==="generation");const lastPriceSearch=usageLog.find(x=>x.kind==="price-search"&&lastGeneration&&x.timestamp>=lastGeneration.timestamp);renderUsage(lastGeneration?(lastPriceSearch?combineUsage(lastGeneration,lastPriceSearch):lastGeneration):null);initDB();restoreDraft();
+</script>
+</body>
+</html>
